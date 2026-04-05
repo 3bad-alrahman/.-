@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مصحف عباد الرحمن | إبراهيم العجرودي</title>
+    <style>
+        :root { --gold: #ffd700; --green: #002b1c; --card: #004d36; }
+        body { background: var(--green); color: var(--gold); font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; text-align: center; padding-bottom: 90px; }
+        header { background: #001a11; padding: 20px; border-bottom: 3px solid var(--gold); }
+        .tabs { display: flex; background: #00120b; position: sticky; top: 0; overflow-x: auto; border-bottom: 1px solid var(--gold); z-index: 1000; }
+        .tab-btn { flex: 1; padding: 15px; cursor: pointer; border: none; background: none; color: var(--gold); font-weight: bold; white-space: nowrap; font-size: 16px; }
+        .tab-btn.active { background: var(--card); border-bottom: 4px solid var(--gold); }
+        .content { display: none; padding: 20px; animation: fadeIn 0.4s; }
+        .content.active { display: block; }
+        
+        .selector-box { background: var(--card); padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid var(--gold); }
+        select { width: 100%; padding: 12px; border-radius: 8px; background: #001a11; color: var(--gold); border: 1px solid var(--gold); font-size: 16px; outline: none; }
+
+        .quran-view { background: #fffdf0; color: #000; padding: 25px; border-radius: 15px; text-align: center; line-height: 2.2; font-size: 26px; border: 4px double var(--gold); min-height: 300px; word-wrap: break-word; }
+        .sadak { display: block; margin-top: 25px; font-weight: bold; color: #004d36; font-size: 28px; border-top: 2px solid #ddd; padding-top: 15px; }
+        
+        .card { background: var(--card); border: 1px solid var(--gold); border-radius: 12px; padding: 15px; margin-bottom: 15px; text-align: right; }
+        .card h3 { color: var(--gold); border-bottom: 1px solid #006b4d; padding-bottom: 8px; margin-top: 0; }
+        .sebha-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn-action { background: var(--gold); color: var(--green); border: none; padding: 15px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 5px; font-size: 20px; }
+        .footer { position: fixed; bottom: 0; width: 100%; background: #00120b; padding: 15px; border-top: 2px solid var(--gold); font-weight: bold; z-index: 1000; color: var(--gold); }
+        
+        audio { width: 100%; margin-top: 12px; }
+        @keyframes fadeIn { from {opacity:0} to {opacity:1} }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📖 مصحف عباد الرحمن</h1>
+    <p>بإشراف المبرمج إبراهيم العجرودي</p>
+</header>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="tab(event, 'read')">📖 القراءة</button>
+    <button class="tab-btn" onclick="tab(event, 'listen')">🎧 الاستماع</button>
+    <button class="tab-btn" onclick="tab(event, 'sebha')">📿 التسبيح</button>
+    <button class="tab-btn" onclick="tab(event, 'azkar')">🌙 الأذكار</button>
+</div>
+
+<div id="read" class="content active">
+    <div class="selector-box">
+        <label>اختر السورة:</label>
+        <select id="surahRead" onchange="fetchSurahText()"></select>
+    </div>
+    <div class="quran-view" id="quranDisplay">
+        <h2 id="surahTitle" style="color: #004d36;"></h2>
+        <div id="quranTextContainer">جاري التحميل...</div>
+    </div>
+</div>
+
+<div id="listen" class="content">
+    <div class="selector-box">
+        <label>اختر السورة:</label>
+        <select id="audioSurah" onchange="updateAudio()"></select>
+    </div>
+    <div id="playersContainer"></div>
+</div>
+
+<div id="sebha" class="content">
+    <div class="sebha-grid">
+        <div class="card" style="text-align:center;">سبحان الله<br><strong id="s1" style="font-size:35px;">0</strong><button class="btn-action" onclick="inc('s1')">تسبیح</button></div>
+        <div class="card" style="text-align:center;">الحمد لله<br><strong id="s2" style="font-size:35px;">0</strong><button class="btn-action" onclick="inc('s2')">تسبیح</button></div>
+        <div class="card" style="text-align:center;">لا إله إلا الله<br><strong id="s3" style="font-size:35px;">0</strong><button class="btn-action" onclick="inc('s3')">تسبیح</button></div>
+        <div class="card" style="text-align:center;">الله أكبر<br><strong id="s4" style="font-size:35px;">0</strong><button class="btn-action" onclick="inc('s4')">تسبیح</button></div>
+    </div>
+    <button class="btn-action" onclick="resetAll()" style="background:red; color:white; margin-top:20px;">إعادة تصفير العدادات</button>
+</div>
+
+<div id="azkar" class="content">
+    <div class="card"><h3>☀️ أذكار الصباح</h3><p>أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له...</p></div>
+    <div class="card"><h3>🌙 أذكار المساء</h3><p>أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له...</p></div>
+</div>
+
+<div class="footer">Made by Ibrahim EL-agrody</div>
+
+<script>
+    const surahs = ["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
+
+    function init() {
+        const rSelect = document.getElementById('surahRead');
+        const aSelect = document.getElementById('audioSurah');
+        surahs.forEach((s, i) => {
+            let opt = `<option value="${i+1}">${s}</option>`;
+            rSelect.innerHTML += opt;
+            aSelect.innerHTML += opt;
+        });
+        fetchSurahText();
+        updateAudio();
+    }
+
+    async function fetchSurahText() {
+        const id = document.getElementById('surahRead').value;
+        const container = document.getElementById('quranTextContainer');
+        container.innerHTML = "جاري التحميل...";
+        try {
+            const res = await fetch(`https://api.alquran.cloud/v1/surah/${id}`);
+            const data = await res.json();
+            document.getElementById('surahTitle').innerText = data.data.name;
+            
+            let text = data.data.ayahs.map((a, index) => {
+                let v = a.text;
+                if(id != 1 && index === 0) {
+                    const bismillahText = "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ";
+                    if (v.startsWith(bismillahText)) {
+                        v = v.replace(bismillahText, "").trim();
+                    }
+                }
+                return v + ` ﴿${a.numberInSurah}﴾`;
+            }).join(" ");
+
+            let bismillahHeader = (id == 9) ? "" : "<div style='font-size:32px; font-weight:bold; margin-bottom:20px;'>بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>";
+            container.innerHTML = bismillahHeader + text + `<span class="sadak">صدق الله العظيم</span>`;
+        } catch(e) { container.innerHTML = "خطأ في الاتصال بالإنترنت!"; }
+    }
+
+    function updateAudio() {
+        const id = document.getElementById('audioSurah').value;
+        const num = id.toString().padStart(3, '0');
+        const readers = [
+            {n: "الشيخ ماهر المعيقلي", s: "https://server12.mp3quran.net/maher/"},
+            {n: "الشيخ المنشاوي", s: "https://server10.mp3quran.net/minsh/"},
+            {n: "الشيخ عبد الباسط", s: "https://server7.mp3quran.net/basit/"}
+        ];
+        let h = "";
+        readers.forEach(r => {
+            h += `<div class="card"><strong>${r.n}</strong><br><audio controls preload="none" onplay="stopOthers(this)"><source src="${r.s}${num}.mp3" type="audio/mpeg"></audio></div>`;
+        });
+        document.getElementById('playersContainer').innerHTML = h;
+    }
+
+    function stopOthers(current) {
+        const audios = document.getElementsByTagName('audio');
+        for(let a of audios) { if(a !== current) { a.pause(); a.currentTime = 0; } }
+    }
+
+    function tab(e, name) {
+        document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(name).classList.add('active');
+        e.currentTarget.classList.add('active');
+    }
+
+    function inc(id) { document.getElementById(id).innerText = parseInt(document.getElementById(id).innerText) + 1; }
+    function resetAll() { ['s1','s2','s3','s4'].forEach(id => document.getElementById(id).innerText = 0); }
+
+    window.onload = init;
+</script>
+</body>
+</html>
+
